@@ -1,8 +1,15 @@
 import pytest
 
 from api.auth_client import AuthClient
-from config.config import TEST_PASSWORD, TEST_USERNAME
+from api.booker_client import BookerClient
 from api.products_client import ProductsClient
+from config.config import (
+    BOOKER_PASSWORD,
+    BOOKER_USERNAME,
+    TEST_PASSWORD,
+    TEST_USERNAME,
+)
+from utils.data_factory import build_booking
 
 
 @pytest.fixture
@@ -20,3 +27,45 @@ def token(auth_client):
 @pytest.fixture
 def products_client():
     return ProductsClient()
+
+@pytest.fixture
+def booker_client():
+    return BookerClient()
+
+
+@pytest.fixture
+def booker_token(booker_client):
+    resp = booker_client.create_token(BOOKER_USERNAME, BOOKER_PASSWORD)
+    assert resp.status_code == 200, f"Không lấy được token: {resp.status_code}"
+    return resp.json()["token"]
+
+
+@pytest.fixture
+def cleanup_ids(booker_client, booker_token):
+    """Danh sách id cần dọn. Sau khi test xong, xóa hết, kể cả khi test fail."""
+    ids = []
+    yield ids
+    for booking_id in ids:
+        # không assert: test có thể đã tự xóa booking này rồi
+        booker_client.delete_booking(booking_id, booker_token)
+
+
+@pytest.fixture
+def booking_factory(booker_client, cleanup_ids):
+    """Trả về hàm tạo booking; mỗi booking tạo ra được đăng ký để tự xóa."""
+
+    def create(**overrides):
+        data = build_booking(**overrides)
+        resp = booker_client.create_booking(data)
+        assert resp.status_code == 200, f"Không tạo được booking: {resp.status_code}"
+        booking_id = resp.json()["bookingid"]
+        cleanup_ids.append(booking_id)
+        return {"id": booking_id, "data": data}
+
+    return create
+
+
+@pytest.fixture
+def booking(booking_factory):
+    """Một booking có sẵn cho test: tạo trước, tự xóa sau."""
+    return booking_factory()

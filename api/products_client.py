@@ -18,3 +18,9 @@ class ProductsClient(BaseClient):
 
     def add_product(self, data):
         return self.post("/products/add", json=data)
+
+    def update_product(self, product_id, data):
+        return self.put(f"/products/{product_id}", json=data)
+
+    def delete_product(self, product_id):
+        return self.delete(f"/products/{product_id}")
