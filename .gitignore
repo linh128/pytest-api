@@ -5,3 +5,6 @@ __pycache__/
 .idea/
 .vscode/
 .env
+
+report.html
+assets/
