@@ -1,3 +1,5 @@
+![API Tests](https://github.com/linh128/pytest-api/actions/workflows/api-tests.yml/badge.svg)
+
 # API Automation Tests (pytest + requests)
 
 Bộ test API cho [DummyJSON](https://dummyjson.com), gồm kiểm tra
