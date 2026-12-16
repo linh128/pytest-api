@@ -1,4 +1,6 @@
 import pytest
+import warnings
+import requests
 
 from api.auth_client import AuthClient
 from api.booker_client import BookerClient
@@ -17,9 +19,9 @@ def auth_client():
     return AuthClient()
 
 
-@pytest.fixture
-def token(auth_client):
-    resp = auth_client.login(TEST_USERNAME, TEST_PASSWORD)
+@pytest.fixture(scope="session")
+def token():
+    resp = AuthClient().login(TEST_USERNAME, TEST_PASSWORD)
     assert resp.status_code == 200, f"Không đăng nhập được: {resp.status_code}"
     return resp.json()["accessToken"]
 
@@ -33,9 +35,9 @@ def booker_client():
     return BookerClient()
 
 
-@pytest.fixture
-def booker_token(booker_client):
-    resp = booker_client.create_token(BOOKER_USERNAME, BOOKER_PASSWORD)
+@pytest.fixture(scope="session")
+def booker_token():
+    resp = BookerClient().create_token(BOOKER_USERNAME, BOOKER_PASSWORD)
     assert resp.status_code == 200, f"Không lấy được token: {resp.status_code}"
     return resp.json()["token"]
 
@@ -46,8 +48,10 @@ def cleanup_ids(booker_client, booker_token):
     ids = []
     yield ids
     for booking_id in ids:
-        # không assert: test có thể đã tự xóa booking này rồi
-        booker_client.delete_booking(booking_id, booker_token)
+        try:
+            booker_client.delete_booking(booking_id, booker_token)
+        except requests.exceptions.RequestException as exc:
+            warnings.warn(f"Không dọn được booking {booking_id}: {exc!r}"[:200])
 
 
 @pytest.fixture

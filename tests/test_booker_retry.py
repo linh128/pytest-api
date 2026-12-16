@@ -1,5 +1,6 @@
 import pytest
 import requests
+pytestmark = pytest.mark.filterwarnings("ignore:Lỗi kết nối")
 
 from api.base_client import BaseClient
 from api.booker_client import MAX_RETRIES, BookerClient
@@ -48,3 +49,5 @@ def test_does_not_retry_other_errors(monkeypatch):
     with pytest.raises(ValueError):
         BookerClient().get("/ping")
     assert calls["n"] == 1
+
+    
