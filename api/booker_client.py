@@ -1,5 +1,12 @@
+import time
+import warnings
+import requests
+
 from api.base_client import BaseClient
 from config.config import BOOKER_BASE_URL
+
+MAX_RETRIES = 2
+RETRY_DELAY = 1
 
 
 class BookerClient(BaseClient):
@@ -9,7 +16,16 @@ class BookerClient(BaseClient):
     def request(self, method, path, **kwargs):
         # API này chỉ trả JSON khi có header Accept, nên gắn sẵn cho mọi request
         headers = {"Accept": "application/json", **kwargs.pop("headers", {})}
-        return super().request(method, path, headers=headers, **kwargs)
+        for attempt in range(MAX_RETRIES + 1):
+            try:
+                return super().request(method, path, headers=headers, **kwargs)
+            except requests.exceptions.ConnectionError as exc:
+                if attempt == MAX_RETRIES:
+                    raise
+                warnings.warn(
+                    f"Lỗi kết nối {method} {path}, thử lại lần {attempt + 1}: {exc!r}"[:200]
+                )
+                time.sleep(RETRY_DELAY * (attempt + 1))
 
     @staticmethod
     def _auth(token):

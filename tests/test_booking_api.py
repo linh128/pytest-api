@@ -13,7 +13,7 @@ def test_create_booking_is_persisted(booker_client, cleanup_ids):
 
     # đọc lại để chắc chắn dữ liệu thật sự đã được lưu
     saved = booker_client.get_booking(body["bookingid"])
-    assert saved.status_code == 200
+    assert saved.status_code == 200, f"GET trả {saved.status_code}: {saved.text[:200]}"
     assert saved.json() == data
 
 
@@ -23,8 +23,9 @@ def test_update_booking_with_token(booker_client, booker_token, booking):
     resp = booker_client.update_booking(booking["id"], new_data, booker_token)
 
     assert resp.status_code == 200
-    saved = booker_client.get_booking(booking["id"]).json()
-    assert saved["firstname"] == new_data["firstname"]
+    saved = booker_client.get_booking(booking["id"])
+    assert saved.status_code == 200, f"GET trả {saved.status_code}: {saved.text[:200]}"
+    assert saved.json()["firstname"] == new_data["firstname"]
 
 
 def test_update_booking_without_token_is_forbidden(booker_client, booking):
@@ -34,8 +35,9 @@ def test_update_booking_without_token_is_forbidden(booker_client, booking):
 
     assert resp.status_code == 403
     # chặn rồi thì dữ liệu cũng phải còn nguyên
-    saved = booker_client.get_booking(booking["id"]).json()
-    assert saved["firstname"] == booking["data"]["firstname"]
+    saved = booker_client.get_booking(booking["id"])
+    assert saved.status_code == 200, f"GET trả {saved.status_code}: {saved.text[:200]}"
+    assert saved.json()["firstname"] == booking["data"]["firstname"]
 
 
 
