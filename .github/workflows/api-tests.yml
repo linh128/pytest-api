@@ -9,6 +9,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      ALLURE_VERSION: "2.46.2"
+      ALLURE_SHA256: "43da085ce226c239c886d2818e4eec7be2a9a09ac0f3f42a6b092cdb27be696e"
     steps:
       - uses: actions/checkout@v6
 
@@ -19,10 +22,32 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - run: pytest --html=report.html --self-contained-html
+      # Một lần chạy ghi ra cả report HTML lẫn kết quả cho Allure
+      - run: pytest --html=report.html --self-contained-html --alluredir=allure-results
+
+      # Tải Allure CLI đúng bản đang dùng ở máy local, kiểm tra SHA-256 trước khi dùng.
+      # if: always() để test fail vẫn có report
+      - name: Install Allure CLI
+        if: always()
+        run: |
+          curl -sSLo allure.zip "https://github.com/allure-framework/allure2/releases/download/${ALLURE_VERSION}/allure-${ALLURE_VERSION}.zip"
+          echo "${ALLURE_SHA256}  allure.zip" | sha256sum -c -
+          unzip -q allure.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/allure-${ALLURE_VERSION}/bin" >> "$GITHUB_PATH"
+
+      # --single-file: gộp report thành 1 file index.html, tải về double-click là xem được
+      - name: Generate Allure report
+        if: always()
+        run: allure generate allure-results --clean --single-file -o allure-report
 
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: test-report
           path: report.html
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: allure-report
+          path: allure-report

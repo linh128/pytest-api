@@ -9,3 +9,5 @@ __pycache__/
 report.html
 assets/
 *.db
+allure-results/
+allure-report/
